@@ -30,30 +30,34 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Force Java and Kotlin JVM target 17
+      - name: Fix Android JVM targets
         run: |
-          cat > /tmp/force-jvm17.gradle <<'EOF'
-          allprojects {
-              afterEvaluate {
-                  tasks.withType(JavaCompile).configureEach {
-                      sourceCompatibility = '17'
-                      targetCompatibility = '17'
-                  }
-                  tasks.configureEach { task ->
-                      if (task.name.startsWith('compile') && task.name.endsWith('Kotlin')) {
-                          task.kotlinOptions.jvmTarget = '17'
-                      }
-                  }
+          PROJECT_DIR=$(find project -name settings.gradle.kts -printf '%h\n' | head -n 1)
+          APP_GRADLE="$PROJECT_DIR/app/build.gradle.kts"
+
+          cat >> "$APP_GRADLE" <<'EOF'
+
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
               }
           }
           EOF
+
+          echo "Updated: $APP_GRADLE"
+          tail -20 "$APP_GRADLE"
 
       - name: Build APK
         run: |
           cd project
           PROJECT_DIR=$(find . -name settings.gradle.kts -printf '%h\n' | head -n 1)
           cd "$PROJECT_DIR"
-          gradle --init-script /tmp/force-jvm17.gradle assembleDebug
+          gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
