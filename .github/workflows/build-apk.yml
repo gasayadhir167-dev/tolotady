@@ -1,0 +1,44 @@
+
+name: Build Work Buddy APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unzip Android project
+        run: |
+          mkdir -p project
+          unzip -o workbuddy_v2_android_project.zip -d project
+          find project -name settings.gradle.kts -print
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build APK
+        run: |
+          cd project
+          PROJECT_DIR=$(find . -name settings.gradle.kts -printf '%h\n' | head -n 1)
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: work-buddy-debug-apk
+          path: project/**/app/build/outputs/apk/debug/*.apk
